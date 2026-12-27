@@ -134,8 +134,55 @@ function render(){
  '<div id="thumb-result" class="result">Tick the checks above to get your thumbnail score.</div>'+
  '<div id="thumb-suggestions"></div></section>'+
 
+ v4Section()+
  '<section class="next"><h2>🎯 Your One Next Action</h2><p>'+esc(nextAction())+'</p></section>';
  pickThumb();
+}
+function healthScore(){
+ var b=BASE[handle],score=0,notes=[];
+ if(D.video_count>=10){score+=25;notes.push("✅ Library: "+D.video_count+" videos");}
+ else if(D.video_count>=3){score+=15;notes.push("🟡 Library growing: "+D.video_count+" videos — keep publishing");}
+ else if(D.video_count>=1){score+=8;notes.push("⚠️ Only "+D.video_count+" video(s) — publish more to learn what works");}
+ else notes.push("⚠️ No videos yet — first publish is the priority");
+ var med=D.median_views||0;
+ if(med>=1000){score+=25;notes.push("✅ Typical video strong: "+fmt(med)+" views");}
+ else if(med>=200){score+=18;notes.push("🟡 Typical video: "+fmt(med)+" views — packaging can lift this");}
+ else if(med>0){score+=10;notes.push("⚠️ Typical video low: "+fmt(med)+" views — improve title + thumbnail");}
+ else notes.push("⚠️ No typical-view data yet");
+ var gv=(D.total_views||0)-b.views,gs=(D.subs||0)-b.subs;
+ if(gv>500||gs>5){score+=25;notes.push("✅ Growing since 27 Dec: +"+fmt(Math.max(0,gv))+" views, +"+fmt(Math.max(0,gs))+" subs");}
+ else if(gv>0||gs>0){score+=15;notes.push("🟡 Small growth since 27 Dec: +"+fmt(Math.max(0,gv))+" views, +"+fmt(Math.max(0,gs))+" subs");}
+ else notes.push("🟡 No growth recorded yet since 27 Dec — this week is your chance");
+ var dates=(D.top_videos||[]).map(function(v){return v.published}).filter(Boolean).sort();
+ var recent=dates.length?dates[dates.length-1]:null;
+ var days=recent?Math.floor((Date.now()-new Date(recent).getTime())/86400000):null;
+ if(days!==null&&days<=7){score+=25;notes.push("✅ Active: recent top video "+days+" day(s) ago");}
+ else if(days!==null&&days<=21){score+=15;notes.push("🟡 Last top video "+days+" days ago — publish this week");}
+ else if(days!==null)notes.push("⚠️ Quiet: last top video "+days+" days ago — consistency needed");
+ else notes.push("⚠️ No upload activity to measure yet");
+ return {score:score,notes:notes};
+}
+function v4Section(){
+ var h=healthScore(),b=BASE[handle];
+ var subPct=Math.min(100,Math.round((D.subs||0)/1000*100));
+ var steps=["Pick one suggested title above","Write the script / outline","Create thumbnail (use Suggest + Auto-check)","Record / generate the video","Publish and send link to teacher"];
+ var saved={};try{saved=JSON.parse(localStorage.getItem("plan-"+handle)||"{}")}catch(e){}
+ return '<section><h2>❤️ Channel Health Score</h2><p class="hint">Simple guide from public data: library, typical views, growth, activity.</p>'+
+ '<div class="result"><span class="score">'+h.score+'/100</span><ul>'+h.notes.map(function(n){return '<li>'+esc(n)+'</li>'}).join("")+'</ul></div>'+
+ '<h3 style="margin:20px 0 4px">💰 Monetization Readiness</h3>'+
+ '<div class="goal"><div class="bar"><div class="fill" style="width:'+subPct+'%"></div></div><span>Subscribers: '+fmt(D.subs)+' / 1,000 ('+subPct+'%)</span></div>'+
+ '<p class="hint" style="margin-top:8px">Watch hours / qualified Shorts views are private — check YouTube Studio → Earn tab. Public views here are not the same number.</p>'+
+ '<h3 style="margin:20px 0 4px">🗓 Next Video Planner</h3><p class="hint">Tick steps as you finish. Saved in this browser only.</p>'+
+ steps.map(function(st,i){return '<label class="check"><input type="checkbox" '+(saved[i]?"checked":"")+' onchange="savePlan('+i+',this.checked)">'+esc(st)+'</label>'}).join("")+
+ '<div class="row" style="margin-top:16px"><button onclick="copyReport()">📋 Copy my weekly report for teacher</button><button onclick="copyLink()">🔗 Copy my channel page link</button><span id="v4-copied" style="color:var(--good);font-weight:600"></span></div></section>';
+}
+function savePlan(i,val){var saved={};try{saved=JSON.parse(localStorage.getItem("plan-"+handle)||"{}")}catch(e){}saved[i]=val;try{localStorage.setItem("plan-"+handle,JSON.stringify(saved))}catch(e){}}
+function copyText(txt){function done(){var el=document.getElementById("v4-copied");if(el)el.textContent="Copied ✓";}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done).catch(function(){fallbackCopy(txt);done();});}else{fallbackCopy(txt);done();}}
+function copyLink(){copyText(location.href);}
+function copyReport(){
+ var b=BASE[handle],h=healthScore(),best=(D.top_videos||[])[0];
+ var txt="Assalam-o-Alaikum Sir, my weekly report — "+b.name+" ("+handle+")\nSubscribers: "+fmt(D.subs)+" | Total views: "+fmt(D.total_views)+" | Videos: "+fmt(D.video_count)+"\nGrowth since 27 Dec 2026: +"+fmt(Math.max(0,(D.subs||0)-b.subs))+" subs, +"+fmt(Math.max(0,(D.total_views||0)-b.views))+" views\nChannel health: "+h.score+"/100 | Typical video: "+fmt(D.median_views||0)+" views"+(best?"\nBest video: "+best.title+" ("+fmt(best.views)+" views)":"")+"\nMy next action: "+nextAction()+"\nMy page: "+location.href;
+ copyText(txt);
 }
 function runAnalyzer(){
  var med=D.median_views||0,best=(D.top_videos||[])[0],nx=D.next_100k||{};
