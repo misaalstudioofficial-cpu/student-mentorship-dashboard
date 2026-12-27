@@ -48,6 +48,22 @@ footer{text-align:center;color:var(--muted);margin-top:44px;font-size:13px;line-
 button{background:var(--accent);border:0;color:#14100a;font-weight:700;padding:11px 22px;border-radius:999px;cursor:pointer;font-size:14px}
 .center{text-align:center;margin:8px 0 22px}
 .err{color:#ff9c9c}
+.teacher{background:linear-gradient(135deg,rgba(245,185,66,.16),rgba(76,194,255,.10));border:1px solid rgba(245,185,66,.5);border-radius:16px;padding:18px 20px;margin:22px 0;line-height:1.6}
+.teacher b{color:var(--accent)}
+.controls{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:6px 0 22px}
+.controls input,.controls select{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:11px 18px;font-size:14px}
+.badge2{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:700;margin:0 6px 10px 0}
+.attn{background:rgba(255,92,92,.15);color:#ff9c9c;border:1px solid rgba(255,92,92,.5)}
+.week{background:rgba(245,185,66,.18);color:var(--accent);border:1px solid rgba(245,185,66,.6)}
+.activeb{background:rgba(61,220,151,.12);color:var(--good);border:1px solid rgba(61,220,151,.45)}
+.meta{color:var(--muted);font-size:13px;line-height:1.65;margin-top:12px}
+.meta b{color:var(--text)}
+.growth{color:var(--good);font-weight:700}
+.goal{margin-top:14px}
+.goal .bar{height:9px;background:var(--card2);border-radius:999px;overflow:hidden}
+.goal .fill{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:999px}
+.goal span{font-size:12px;color:var(--muted)}
+.langbtn{background:var(--card);color:var(--text);border:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -65,7 +81,19 @@ button{background:var(--accent);border:0;color:#14100a;font-weight:700;padding:1
   <div class="total"><b id="t-videos">…</b><span>Videos published</span></div>
 </section>
 
-<div class="center"><button id="refresh">↻ Refresh live data</button></div>
+<div class="teacher">📣 <b id="t-teacher-title">Teacher's message:</b> <span id="t-teacher-msg">This week, focus on your thumbnail and title — that is what makes people click. Publish on time, check your growth here, and keep going. Consistency wins!</span></div>
+<div class="controls">
+ <input id="search" type="search" placeholder="🔍 Search channel…">
+ <select id="sort">
+  <option value="views">Sort: Most views</option>
+  <option value="subs">Sort: Most subscribers</option>
+  <option value="growth">Sort: Fastest growth</option>
+  <option value="recent">Sort: Recently uploaded</option>
+  <option value="name">Sort: Name A–Z</option>
+ </select>
+ <button id="refresh">↻ Refresh</button>
+ <button id="lang" class="langbtn">اردو</button>
+</div>
 <div id="grid" class="grid"><div class="loading">Loading live channel data…</div></div>
 
 <section id="detail" class="detail"></section>
@@ -77,16 +105,27 @@ button{background:var(--accent);border:0;color:#14100a;font-weight:700;padding:1
 
 <script>
 var API="https://channel-analyzer.misaalstudioofficial.workers.dev/analyze?channel=";
+var BASE_DATE="27 Dec 2026";
 var STUDENTS=[
- {name:"Noori & Totto",handle:"@NooriAndTotto"},
- {name:"Noor Nights Stories",handle:"@NoorNightsStories"},
- {name:"Places That Emptied",handle:"@PlacesThatEmptied"},
- {name:"Hidden Systems",handle:"@TheHiddenSystemsExplain"},
- {name:"Sliced Open 3D",handle:"@SlicedOpen3D-M"},
- {name:"Misaal Studio Español",handle:"@misaalstudioespanol"},
- {name:"Misaal Studio Urdu",handle:"@misaalstudiourdu"},
- {name:"Misaal Studio EG",handle:"@misaalstudioeg"}
+ {name:"Noori & Totto",handle:"@NooriAndTotto",baseSubs:7,baseViews:76},
+ {name:"Noor Nights Stories",handle:"@NoorNightsStories",baseSubs:0,baseViews:0},
+ {name:"Places That Emptied",handle:"@PlacesThatEmptied",baseSubs:1,baseViews:1232},
+ {name:"Hidden Systems",handle:"@TheHiddenSystemsExplain",baseSubs:1,baseViews:0},
+ {name:"Sliced Open 3D",handle:"@SlicedOpen3D-M",baseSubs:0,baseViews:113},
+ {name:"Misaal Studio Español",handle:"@misaalstudioespanol",baseSubs:11,baseViews:6792},
+ {name:"Misaal Studio Urdu",handle:"@misaalstudiourdu",baseSubs:24,baseViews:10950},
+ {name:"Misaal Studio EG",handle:"@misaalstudioeg",baseSubs:10,baseViews:4296}
 ];
+var LANG="en";
+var T={
+ en:{subs:"Subscribers",views:"Views",videos:"Videos",open:"See videos & thumbnails →",attention:"⚠ Needs attention",week:"🏆 Channel of the week",active:"● Active",noVideo:"No videos yet — publish video #1!",lastTop:"Most recent top video",daysAgo:function(d){return d===0?"today":d===1?"1 day ago":d+" days ago"},growth:"Growth since",goal:function(n,g){return n+" / "+g+" subscribers goal"},teacherTitle:"Teacher's message:",teacherMsg:"This week, focus on your thumbnail and title — that is what makes people click. Publish on time, check your growth here, and keep going. Consistency wins!",search:"🔍 Search channel…"},
+ ur:{subs:"سبسکرائبرز",views:"ویوز",videos:"ویڈیوز",open:"ویڈیوز اور تھمب نیل دیکھیں ←",attention:"⚠ توجہ چاہیے",week:"🏆 ہفتے کا بہترین چینل",active:"● فعال",noVideo:"ابھی کوئی ویڈیو نہیں — پہلی ویڈیو اپلوڈ کریں!",lastTop:"حالیہ مقبول ویڈیو",daysAgo:function(d){return d===0?"آج":d+" دن پہلے"},growth:"اضافہ از",goal:function(n,g){return n+" / "+g+" سبسکرائبرز کا ہدف"},teacherTitle:"استاد کا پیغام:",teacherMsg:"اس ہفتے تھمب نیل اور ٹائٹل پر توجہ دیں — یہی لوگوں کو کلک کرواتا ہے۔ وقت پر ویڈیو اپلوڈ کریں، یہاں اپنی ترقی دیکھیں، اور جاری رکھیں۔ مستقل مزاجی ہی کامیابی ہے!",search:"🔍 چینل تلاش کریں…"}
+};
+function latestDate(d){var ds=(d.top_videos||[]).map(function(v){return v.published}).filter(Boolean).sort();return ds.length?ds[ds.length-1]:null}
+function daysSince(dateStr){if(!dateStr)return null;var ms=Date.now()-new Date(dateStr+"T00:00:00").getTime();return Math.max(0,Math.floor(ms/86400000))}
+function goalFor(subs){var goals=[100,500,1000,5000,10000,50000,100000];for(var i=0;i<goals.length;i++)if(subs<goals[i])return goals[i];return 1000000}
+function growthOf(i){var d=DATA[i]||{},s=STUDENTS[i];return {subs:(d.subs||0)-s.baseSubs,views:(d.total_views||0)-s.baseViews}}
+function weekWinner(){var best=-1,bv=0;STUDENTS.forEach(function(s,i){var g=growthOf(i).views;if(g>bv){bv=g;best=i}});return best}
 var DATA={};
 function fmt(n){return (n==null?"—":Number(n).toLocaleString("en-US"))}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -102,14 +141,35 @@ function load(){
  });
 }
 function render(){
- var order=STUDENTS.map(function(s,i){return i}).sort(function(a,b){return ((DATA[b]||{}).total_views||0)-((DATA[a]||{}).total_views||0)});
+ var q=(document.getElementById("search").value||"").toLowerCase();
+ var sort=document.getElementById("sort").value;
+ var t=T[LANG],winner=weekWinner();
+ var order=STUDENTS.map(function(s,i){return i}).filter(function(i){return STUDENTS[i].name.toLowerCase().indexOf(q)>-1||STUDENTS[i].handle.toLowerCase().indexOf(q)>-1});
+ order.sort(function(a,b){
+  var da=DATA[a]||{},db=DATA[b]||{};
+  if(sort==="subs")return (db.subs||0)-(da.subs||0);
+  if(sort==="growth")return growthOf(b).views-growthOf(a).views;
+  if(sort==="recent")return String(latestDate(db)||"").localeCompare(String(latestDate(da)||""));
+  if(sort==="name")return STUDENTS[a].name.localeCompare(STUDENTS[b].name);
+  return (db.total_views||0)-(da.total_views||0);
+ });
  document.getElementById("grid").innerHTML=order.map(function(i){
   var s=STUDENTS[i],d=DATA[i]||{};
   if(d.error)return '<div class="card"><h2>'+esc(s.name)+'</h2><div class="handle">'+esc(s.handle)+'</div><p class="err">Could not load right now — press Refresh.</p></div>';
-  return '<div class="card" onclick="show('+i+')"><h2>'+esc(s.name)+'</h2><div class="handle">'+esc(s.handle)+'</div>'+
-  '<div class="stats"><div><b>'+fmt(d.subs)+'</b><span>Subscribers</span></div><div><b>'+fmt(d.total_views)+'</b><span>Views</span></div><div><b>'+fmt(d.video_count)+'</b><span>Videos</span></div></div>'+
-  '<div class="open">See videos & thumbnails →</div></div>';
- }).join("");
+  var ld=latestDate(d),days=daysSince(ld),g=growthOf(i),goal=goalFor(d.subs||0);
+  var pct=Math.min(100,Math.round((d.subs||0)/goal*100));
+  var badges="";
+  if(i===winner)badges+='<span class="badge2 week">'+t.week+'</span>';
+  if(!d.video_count)badges+='<span class="badge2 attn">'+t.attention+'</span>';
+  else if(days!==null&&days>=7)badges+='<span class="badge2 attn">'+t.attention+'</span>';
+  else badges+='<span class="badge2 activeb">'+t.active+'</span>';
+  var lastLine=!d.video_count?t.noVideo:(t.lastTop+": <b>"+esc(ld)+"</b> ("+t.daysAgo(days)+")");
+  return '<div class="card" onclick="show('+i+')"><h2>'+esc(s.name)+'</h2><div class="handle">'+esc(s.handle)+'</div>'+badges+
+  '<div class="stats"><div><b>'+fmt(d.subs)+'</b><span>'+t.subs+'</span></div><div><b>'+fmt(d.total_views)+'</b><span>'+t.views+'</span></div><div><b>'+fmt(d.video_count)+'</b><span>'+t.videos+'</span></div></div>'+
+  '<div class="meta">'+lastLine+'<br>'+t.growth+' '+BASE_DATE+': <span class="growth">+'+fmt(Math.max(0,g.subs))+' '+t.subs.toLowerCase()+' · +'+fmt(Math.max(0,g.views))+' '+t.views.toLowerCase()+'</span></div>'+
+  '<div class="goal"><div class="bar"><div class="fill" style="width:'+pct+'%"></div></div><span>🎯 '+t.goal(fmt(d.subs),fmt(goal))+' ('+pct+'%)</span></div>'+
+  '<div class="open">'+t.open+'</div></div>';
+ }).join("")||'<div class="loading">No channel found.</div>';
 }
 function show(i){
  var s=STUDENTS[i],d=DATA[i]||{},el=document.getElementById("detail");
@@ -126,6 +186,9 @@ function show(i){
  el.scrollIntoView({behavior:"smooth"});
 }
 document.getElementById("refresh").onclick=load;
+document.getElementById("search").oninput=render;
+document.getElementById("sort").onchange=render;
+document.getElementById("lang").onclick=function(){LANG=LANG==="en"?"ur":"en";this.textContent=LANG==="en"?"اردو":"English";document.getElementById("t-teacher-title").textContent=T[LANG].teacherTitle;document.getElementById("t-teacher-msg").textContent=T[LANG].teacherMsg;document.getElementById("search").placeholder=T[LANG].search;render();};
 load();
 </script>
 </body>
