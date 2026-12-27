@@ -139,7 +139,7 @@ function render(){
  '<div id="maker-result" style="margin-top:14px"></div>'+
  '<div id="thumb-suggestions"></div></section>'+
 
- v4Section()+
+ creatorTools()+v4Section()+
  '<section class="next"><h2>🎯 Your One Next Action</h2><p>'+esc(nextAction())+'</p></section>';
  pickThumb();
  if(!D.top_videos||!D.top_videos.length){
@@ -147,6 +147,55 @@ function render(){
   if(tw)tw.innerHTML='<p class="hint">No thumbnail yet — publish your first video, or upload a thumbnail image above to check it before publishing.</p>';
   var sel=document.getElementById("thumb-select");if(sel)sel.innerHTML='<option>No videos yet</option>';
  }
+}
+function creatorTools(){
+ var med=D.median_views||0;
+ var outliers=(D.top_videos||[]).map(function(v){return {v:v,ratio:med?Math.round(v.views/med*10)/10:0}}).filter(function(x){return x.ratio>=2});
+ var days=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],dayViews={};
+ (D.top_videos||[]).forEach(function(v){if(v.published){var d=days[new Date(v.published+"T12:00:00").getDay()];dayViews[d]=(dayViews[d]||0)+v.views;}});
+ var bestDay=Object.keys(dayViews).sort(function(a,b){return dayViews[b]-dayViews[a]})[0];
+ return '<section><h2>🚀 Creator Tools</h2><p class="hint">Free versions of the tools big creators pay vidIQ / TubeBuddy for — built for our students, $0.</p>'+
+ '<h3 style="margin:8px 0 4px">🔍 SEO Studio — score before you publish</h3>'+
+ '<input type="text" id="seo-keyword" placeholder="Main keyword (e.g. elevator physics)">'+
+ '<input type="text" id="seo-title" placeholder="Your video title">'+
+ '<input type="text" id="seo-desc" placeholder="First line of description (optional)">'+
+ '<div class="row"><button onclick="seoScore()">Check SEO score</button><button onclick="genTags()">🏷 Generate tags</button><button onclick="genDesc()">📝 Generate description</button></div>'+
+ '<div id="seo-result"></div>'+
+ '<h3 style="margin:22px 0 4px">🔥 Outlier Videos — what beat your normal</h3>'+
+ (outliers.length?outliers.map(function(x){return '<div class="idea"><b>'+x.ratio+'× your typical video</b> — '+esc(x.v.title)+' ('+fmt(x.v.views)+' views vs typical '+fmt(med)+')<br><span style="color:var(--muted)">Study this topic, title and thumbnail. Your next video should be a cousin of this one.</span></div>'}).join(""):'<p class="hint">No outlier yet (video with 2× typical views). Keep publishing — your first outlier teaches us your winning formula.</p>')+
+ '<h3 style="margin:22px 0 4px">🕐 Best Day To Publish (from your top videos)</h3>'+
+ '<div class="result">'+(bestDay?'<b>'+bestDay+'</b> — your top videos published on '+bestDay+' collected the most views ('+fmt(dayViews[bestDay])+'). Try publishing your next video on '+bestDay+', same time every week. <span style="color:var(--muted)">Estimate from your top videos only — small sample, consistency matters more than the exact day.</span>':'Publish a few videos first, then this learns your best day.')+'</div></section>';
+}
+function seoScore(){
+ var kw=document.getElementById("seo-keyword").value.trim().toLowerCase();
+ var title=document.getElementById("seo-title").value.trim();
+ var desc=document.getElementById("seo-desc").value.trim();
+ var el=document.getElementById("seo-result");
+ if(!kw||!title){el.innerHTML='<div class="result">Write main keyword + title first.</div>';return;}
+ var score=0,notes=[],low=title.toLowerCase();
+ if(low.indexOf(kw)>-1){score+=30;notes.push("✅ Keyword is in the title (+30)");}else notes.push("⚠️ Put your main keyword in the title");
+ if(low.indexOf(kw)>-1&&low.indexOf(kw)<25){score+=15;notes.push("✅ Keyword near the start (+15)");}else notes.push("🟡 Move keyword closer to title start");
+ var words=title.split(/\s+/).length;
+ if(words>=5&&words<=12){score+=15;notes.push("✅ Title length good: "+words+" words (+15)");}else notes.push("🟡 Title "+words+" words — aim 5–12");
+ if(/\d|why|how|secret|never|hidden|wrong|\?/.test(low)){score+=15;notes.push("✅ Curiosity / number in title (+15)");}else notes.push("🟡 Add curiosity: number, Why, How, Secret or ?");
+ if(desc&&desc.toLowerCase().indexOf(kw)>-1){score+=15;notes.push("✅ Keyword in description first line (+15)");}else notes.push("🟡 Put keyword in first line of description");
+ var win=WINWORDS.filter(function(w){return low.indexOf(w)>-1});
+ if(win.length){score+=10;notes.push("✅ Uses your winning word: "+win.join(", ")+" (+10)");}else notes.push("🟡 Consider a winning word: "+WINWORDS.slice(0,3).join(", "));
+ el.innerHTML='<div class="result"><span class="score">'+score+'/100 SEO</span><ul>'+notes.map(function(n){return '<li>'+esc(n)+'</li>'}).join("")+'</ul></div>';
+}
+function genTags(){
+ var kw=document.getElementById("seo-keyword").value.trim().toLowerCase()||WINWORDS[0]||"youtube";
+ var tags=[kw,kw+" explained",kw+" urdu",kw+" hindi","how "+kw+" works","why "+kw,kw+" facts",kw+" science"].concat(WINWORDS.slice(0,5)).filter(function(t,i,a){return a.indexOf(t)===i});
+ window._tags=tags.join(", ");
+ document.getElementById("seo-result").innerHTML='<div class="result"><b>Tags (copy into YouTube Studio):</b><p style="margin:10px 0">'+esc(window._tags)+'</p><button onclick="copyText(window._tags)">Copy tags</button> <span id="v4-copied" style="color:var(--good);font-weight:600"></span></div>';
+}
+function genDesc(){
+ var kw=document.getElementById("seo-keyword").value.trim()||"this topic";
+ var title=document.getElementById("seo-title").value.trim()||"My new video";
+ var b=BASE[handle];
+ var txt=title+"\n\nIn this video we explain "+kw+" in simple words — watch till the end for the surprising part!\n\n👉 Subscribe to "+b.name+" for more videos like this.\n💬 Comment: what should we explain next?\n\n#"+kw.replace(/\s+/g,"")+" #"+WINWORDS.slice(0,2).join(" #");
+ window._desc=txt;
+ document.getElementById("seo-result").innerHTML='<div class="result"><b>Description draft:</b><pre style="white-space:pre-wrap;margin:10px 0;font-family:inherit">'+esc(txt)+'</pre><button onclick="copyText(window._desc)">Copy description</button> <span id="v4-copied" style="color:var(--good);font-weight:600"></span></div>';
 }
 function healthScore(){
  var b=BASE[handle],score=0,notes=[];
