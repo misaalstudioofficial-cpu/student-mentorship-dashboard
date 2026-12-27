@@ -75,10 +75,10 @@ button{background:var(--accent);border:0;color:#14100a;font-weight:700;padding:1
 </header>
 
 <section class="totals">
-  <div class="total"><b id="t-channels">8</b><span>Student channels</span></div>
-  <div class="total"><b id="t-subs">…</b><span>Total subscribers</span></div>
-  <div class="total"><b id="t-views">…</b><span>Total views</span></div>
-  <div class="total"><b id="t-videos">…</b><span>Videos published</span></div>
+  <div class="total"><b id="t-channels">8</b><span id="t-channels-l">Student channels</span></div>
+  <div class="total"><b id="t-subs">…</b><span id="t-subs-l">Total subscribers</span></div>
+  <div class="total"><b id="t-views">…</b><span id="t-views-l">Total views</span></div>
+  <div class="total"><b id="t-videos">…</b><span id="t-videos-l">Videos published</span></div>
 </section>
 
 <div class="teacher">📣 <b id="t-teacher-title">Teacher's message:</b> <span id="t-teacher-msg">This week, focus on your thumbnail and title — that is what makes people click. Publish on time, check your growth here, and keep going. Consistency wins!</span></div>
@@ -118,8 +118,8 @@ var STUDENTS=[
 ];
 var LANG="en";
 var T={
- en:{subs:"Subscribers",views:"Views",videos:"Videos",open:"See videos & thumbnails →",attention:"⚠ Needs attention",week:"🏆 Channel of the week",active:"● Active",noVideo:"No videos yet — publish video #1!",lastTop:"Most recent top video",daysAgo:function(d){return d===0?"today":d===1?"1 day ago":d+" days ago"},growth:"Growth since",goal:function(n,g){return n+" / "+g+" subscribers goal"},teacherTitle:"Teacher's message:",teacherMsg:"This week, focus on your thumbnail and title — that is what makes people click. Publish on time, check your growth here, and keep going. Consistency wins!",search:"🔍 Search channel…"},
- ur:{subs:"سبسکرائبرز",views:"ویوز",videos:"ویڈیوز",open:"ویڈیوز اور تھمب نیل دیکھیں ←",attention:"⚠ توجہ چاہیے",week:"🏆 ہفتے کا بہترین چینل",active:"● فعال",noVideo:"ابھی کوئی ویڈیو نہیں — پہلی ویڈیو اپلوڈ کریں!",lastTop:"حالیہ مقبول ویڈیو",daysAgo:function(d){return d===0?"آج":d+" دن پہلے"},growth:"اضافہ از",goal:function(n,g){return n+" / "+g+" سبسکرائبرز کا ہدف"},teacherTitle:"استاد کا پیغام:",teacherMsg:"اس ہفتے تھمب نیل اور ٹائٹل پر توجہ دیں — یہی لوگوں کو کلک کرواتا ہے۔ وقت پر ویڈیو اپلوڈ کریں، یہاں اپنی ترقی دیکھیں، اور جاری رکھیں۔ مستقل مزاجی ہی کامیابی ہے!",search:"🔍 چینل تلاش کریں…"}
+ en:{subs:"Subscribers",views:"Views",videos:"Videos",open:"See videos & thumbnails →",attention:"⚠ Needs attention",week:"🏆 Channel of the week",active:"● Active",noVideo:"No videos yet — publish video #1!",lastTop:"Most recent top video",daysAgo:function(d){return d===0?"today":d===1?"1 day ago":d+" days ago"},growth:"Growth since",goal:function(n,g){return n+" / "+g+" subscribers goal"},teacherTitle:"Teacher's message:",teacherMsg:"This week, focus on your thumbnail and title — that is what makes people click. Publish on time, check your growth here, and keep going. Consistency wins!",search:"🔍 Search channel…",totals:["Student channels","Total subscribers","Total views","Videos published"]},
+ ur:{subs:"سبسکرائبرز",views:"ویوز",videos:"ویڈیوز",open:"ویڈیوز اور تھمب نیل دیکھیں ←",attention:"⚠ توجہ چاہیے",week:"🏆 ہفتے کا بہترین چینل",active:"● فعال",noVideo:"ابھی کوئی ویڈیو نہیں — پہلی ویڈیو اپلوڈ کریں!",lastTop:"حالیہ مقبول ویڈیو",daysAgo:function(d){return d===0?"آج":d+" دن پہلے"},growth:"اضافہ از",goal:function(n,g){return n+" / "+g+" سبسکرائبرز کا ہدف"},teacherTitle:"استاد کا پیغام:",teacherMsg:"اس ہفتے تھمب نیل اور ٹائٹل پر توجہ دیں — یہی لوگوں کو کلک کرواتا ہے۔ وقت پر ویڈیو اپلوڈ کریں، یہاں اپنی ترقی دیکھیں، اور جاری رکھیں۔ مستقل مزاجی ہی کامیابی ہے!",search:"🔍 چینل تلاش کریں…",totals:["طالب علم چینلز","کل سبسکرائبرز","کل ویوز","شائع شدہ ویڈیوز"]}
 };
 function latestDate(d){var ds=(d.top_videos||[]).map(function(v){return v.published}).filter(Boolean).sort();return ds.length?ds[ds.length-1]:null}
 function daysSince(dateStr){if(!dateStr)return null;var ms=Date.now()-new Date(dateStr+"T00:00:00").getTime();return Math.max(0,Math.floor(ms/86400000))}
@@ -179,7 +179,7 @@ function show(i){
    return '<div class="video"><img src="'+esc(v.thumbnail)+'" alt=""><div class="vbody"><h3>'+esc(v.title)+'</h3><p>'+fmt(v.views)+' views · '+fmt(v.likes)+' likes<br>Published '+esc(v.published||"")+'</p><p><a href="'+link+'" target="_blank" rel="noopener">Watch on YouTube →</a></p></div></div>';
  }).join("");
  el.innerHTML='<h2>'+esc(s.name)+'</h2><div class="handle">'+esc(s.handle)+' · <a style="color:var(--accent2)" href="https://www.youtube.com/'+esc(s.handle)+'" target="_blank" rel="noopener">Open channel</a></div>'+
- '<div class="dstats"><div><b>'+fmt(d.subs)+'</b><span>Subscribers</span></div><div><b>'+fmt(d.total_views)+'</b><span>Total views</span></div><div><b>'+fmt(d.video_count)+'</b><span>Videos</span></div><div><b>'+fmt(d.median_views)+'</b><span>Median views / video</span></div></div>'+
+ '<div class="dstats"><div><b>'+fmt(d.subs)+'</b><span>Subscribers</span></div><div><b>'+fmt(d.total_views)+'</b><span id="t-views-l">Total views</span></div><div><b>'+fmt(d.video_count)+'</b><span>Videos</span></div><div><b>'+fmt(d.median_views)+'</b><span>Median views / video</span></div></div>'+
  '<h3 style="margin:8px 0">Top videos & thumbnails</h3>'+
  (vids?'<div class="videos">'+vids+'</div>':'<p style="color:var(--muted)">No videos yet — first video coming soon.</p>');
  el.className="detail show";
@@ -188,7 +188,7 @@ function show(i){
 document.getElementById("refresh").onclick=load;
 document.getElementById("search").oninput=render;
 document.getElementById("sort").onchange=render;
-document.getElementById("lang").onclick=function(){LANG=LANG==="en"?"ur":"en";this.textContent=LANG==="en"?"اردو":"English";document.getElementById("t-teacher-title").textContent=T[LANG].teacherTitle;document.getElementById("t-teacher-msg").textContent=T[LANG].teacherMsg;document.getElementById("search").placeholder=T[LANG].search;render();};
+document.getElementById("lang").onclick=function(){LANG=LANG==="en"?"ur":"en";this.textContent=LANG==="en"?"اردو":"English";document.getElementById("t-teacher-title").textContent=T[LANG].teacherTitle;document.getElementById("t-teacher-msg").textContent=T[LANG].teacherMsg;document.getElementById("search").placeholder=T[LANG].search;["t-channels-l","t-subs-l","t-views-l","t-videos-l"].forEach(function(id,i){document.getElementById(id).textContent=T[LANG].totals[i]});render();};
 load();
 </script>
 </body>

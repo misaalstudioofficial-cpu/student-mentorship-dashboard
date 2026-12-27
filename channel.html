@@ -137,6 +137,11 @@ function render(){
  v4Section()+
  '<section class="next"><h2>🎯 Your One Next Action</h2><p>'+esc(nextAction())+'</p></section>';
  pickThumb();
+ if(!D.top_videos||!D.top_videos.length){
+  var tw=document.querySelector(".thumbwrap");
+  if(tw)tw.innerHTML='<p class="hint">No thumbnail yet — publish your first video, or upload a thumbnail image above to check it before publishing.</p>';
+  var sel=document.getElementById("thumb-select");if(sel)sel.innerHTML='<option>No videos yet</option>';
+ }
 }
 function healthScore(){
  var b=BASE[handle],score=0,notes=[];
