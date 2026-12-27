@@ -125,7 +125,7 @@ function render(){
  '<section><h2>🖼 Thumbnail Checker</h2><p class="hint">Pick one of your thumbnails or upload a new one. Uploaded images stay in your browser only — nothing is saved or sent anywhere.</p>'+
  '<div class="row"><select id="thumb-select" onchange="pickThumb()">'+thumbOptions+'</select><label style="font-weight:600">or upload: <input type="file" id="thumb-file" accept="image/*" onchange="uploadThumb(event)"></label></div>'+
  '<div class="thumbwrap"><figure><img id="thumb-big" width="360" alt=""><figcaption>Big preview</figcaption></figure><figure><img id="thumb-small" width="168" alt=""><figcaption>YouTube feed size — can you still read it?</figcaption></figure></div>'+
- '<div class="row" style="margin:6px 0 14px"><button onclick="autoThumb()">🤖 Auto-check this thumbnail</button><button onclick="suggestThumbs()">✨ Suggest new thumbnails</button></div><div id="auto-thumb"></div>'+
+ '<div class="row" style="margin:6px 0 14px"><button onclick="autoThumb()">🤖 Auto-check this thumbnail</button><button onclick="learnThumbs()">🧠 Learn from my top thumbnails</button><button onclick="suggestThumbs()">✨ Suggest new thumbnails</button></div><div id="auto-thumb"></div>'+
  '<label class="check"><input type="checkbox" class="tcheck" onchange="thumbScore()">Text is 0–5 big words and readable at small size</label>'+
  '<label class="check"><input type="checkbox" class="tcheck" onchange="thumbScore()">One main object / face fills a big part of the image</label>'+
  '<label class="check"><input type="checkbox" class="tcheck" onchange="thumbScore()">Strong contrast — subject stands out from background</label>'+
@@ -285,6 +285,54 @@ function autoThumb(){
  };
  img.onerror=function(){el.innerHTML='<div class="result">Auto-check could not load this image. Use the checklist below instead.</div>';};
  img.src=src;
+}
+var NICHE={"@NooriAndTotto":"kids songs: very bright colours, one big happy character face, almost no text, simple shapes parents recognise instantly","@NoorNightsStories":"bedtime stories: calm deep-blue night colours, one glowing moon/star element, soft light, peaceful not scary","@PlacesThatEmptied":"abandoned places documentary: one huge empty landmark, moody sky, single small human figure for scale, 2-3 words maximum","@TheHiddenSystemsExplain":"systems documentary: one huge object or map filling half the frame, dark navy background, one amber highlight, 0-4 words","@SlicedOpen3D-M":"3D science cutaway: one object sliced open showing inside, bright teal/orange contrast, clean background","@misaalstudioespanol":"engineering explainers in Spanish: one big machine/object, bold contrast, 2-3 Spanish words","@misaalstudiourdu":"engineering/everyday science: one big familiar object, strong contrast, curiosity in 2-3 words, readable on a phone","@misaalstudioeg":"engineering explainers: one big object, bold contrast, 2-3 words maximum"};
+function measureThumb(src){
+ return new Promise(function(resolve){
+  var img=new Image();img.crossOrigin="anonymous";
+  img.onload=function(){try{
+   var c=document.createElement("canvas");c.width=160;c.height=90;var ctx=c.getContext("2d");ctx.drawImage(img,0,0,160,90);
+   var d=ctx.getImageData(0,0,160,90).data,n=d.length/4,bright=0,sat=0,vals=[],hueBuckets={};
+   for(var i=0;i<d.length;i+=4){var r=d[i],g=d[i+1],b=d[i+2],v=(r+g+b)/3;vals.push(v);bright+=v;var mx=Math.max(r,g,b),mn=Math.min(r,g,b);sat+=mx?((mx-mn)/mx):0;
+    if(mx-mn>40){var name=mx===r?(g>b?"orange/red":"red/pink"):mx===g?"green":"blue/teal";hueBuckets[name]=(hueBuckets[name]||0)+1;}}
+   bright/=n;sat/=n;var sd=0;vals.forEach(function(v){sd+=(v-bright)*(v-bright)});sd=Math.sqrt(sd/n);
+   var dom=Object.keys(hueBuckets).sort(function(a,b){return hueBuckets[b]-hueBuckets[a]})[0]||"neutral";
+   resolve({bright:Math.round(bright),contrast:Math.round(sd),sat:Math.round(sat*100),dom:dom});
+  }catch(e){resolve(null)}};
+  img.onerror=function(){resolve(null)};img.src=src;
+ });
+}
+function avg(list,key){return list.length?Math.round(list.reduce(function(a,x){return a+x[key]},0)/list.length):0}
+function learnThumbs(){
+ var el=document.getElementById("thumb-suggestions");
+ var vids=D.top_videos||[];
+ if(!vids.length){el.innerHTML='<div class="result">No videos yet — publish first, then this tool learns from your top thumbnails. Niche style for you: '+esc(NICHE[handle]||"one big subject, strong contrast, few words")+'</div>';return;}
+ el.innerHTML='<div class="result">🧠 Studying your top '+vids.length+' thumbnails… measuring brightness, contrast, colours.</div>';
+ Promise.all(vids.map(function(v){return measureThumb(v.thumbnail)})).then(function(ms){
+  var rows=vids.map(function(v,i){return {v:v,m:ms[i]}}).filter(function(x){return x.m});
+  if(!rows.length){el.innerHTML='<div class="result">Could not measure thumbnails in this browser. Try refresh.</div>';return;}
+  var top=rows.slice(0,Math.min(3,rows.length)),rest=rows.slice(top.length);
+  var tB=avg(top.map(function(x){return x.m}),"bright"),tC=avg(top.map(function(x){return x.m}),"contrast"),tS=avg(top.map(function(x){return x.m}),"sat");
+  var verdicts=[];
+  verdicts.push("Your top thumbnails average: brightness "+tB+"/255, contrast "+tC+", colour strength "+tS+"%, main colour family: "+top[0].m.dom+".");
+  if(rest.length){var rB=avg(rest.map(function(x){return x.m}),"bright"),rS=avg(rest.map(function(x){return x.m}),"sat");
+   if(tB>rB+8)verdicts.push("✅ Pattern found: your winners are BRIGHTER ("+tB+") than your weaker videos ("+rB+"). Make next thumbnail bright.");
+   if(tS>rS+5)verdicts.push("✅ Pattern found: your winners are MORE COLOURFUL ("+tS+"% vs "+rS+"%). Boost colours.");
+   if(tB<=rB+8&&tS<=rS+5)verdicts.push("🟡 No strong brightness/colour pattern yet — your topic/title may matter more than thumbnail style so far. Keep testing one change at a time.");}
+  if(tB<70)verdicts.push("⚠️ Even your winners are dark ("+tB+"/255). Brightening is your biggest easy win.");
+  var best=rows[0];
+  var niche=NICHE[handle]||"one big subject, strong contrast, few words";
+  var concepts=[
+   {t:"A · Copy your winner",d:"Same style as your best video \u201c"+best.v.title+"\u201d ("+fmt(best.v.views)+" views): brightness ~"+best.m.bright+", contrast "+best.m.contrast+", "+best.m.dom+" colours. New topic, same visual recipe.",prompt:"Create a YouTube thumbnail 1280x720 in the same visual style as my best video '"+best.v.title+"': brightness around "+best.m.bright+"/255, strong contrast, dominant "+best.m.dom+" colours, one huge main subject, 0-3 bold words, readable at small size. Topic: [write your new topic]"},
+   {t:"B · Fix the weakness",d:(tB<90?"Your thumbnails are on the dark side — this version is much brighter with one glowing subject.":"Your colours can pop more — this version boosts saturation and contrast."),prompt:"Create a YouTube thumbnail 1280x720, much brighter and more colourful than typical: one huge glowing main subject, saturated "+best.m.dom+" and warm accent colours, dark clean edges for contrast, 2 bold words maximum, readable at small size. Topic: [write your new topic]"},
+   {t:"C · Niche winner style",d:"Style that works in your niche: "+niche+".",prompt:"Create a YouTube thumbnail 1280x720. Niche style: "+niche+". One main subject filling half the frame, high contrast, readable at small size, bottom-right corner kept clear. Topic: [write your new topic]"}
+  ];
+  window._prompts=concepts.map(function(c){return c.prompt});
+  el.innerHTML='<div class="result"><b>🧠 What your top thumbnails taught us</b><ul>'+verdicts.map(function(v){return '<li>'+esc(v)+'</li>'}).join("")+'</ul>'+
+  '<table style="width:100%;margin-top:12px;font-size:13px;border-collapse:collapse">'+rows.map(function(x){return '<tr><td style="padding:6px;border-bottom:1px solid var(--line)">'+esc(x.v.title.slice(0,52))+'<br><span style="color:var(--muted)">'+fmt(x.v.views)+' views</span></td><td style="padding:6px;border-bottom:1px solid var(--line)">Bright '+x.m.bright+'<br>Contrast '+x.m.contrast+'</td><td style="padding:6px;border-bottom:1px solid var(--line)">Colour '+x.m.sat+'%<br>'+esc(x.m.dom)+'</td></tr>'}).join("")+'</table>'+
+  '<p style="margin-top:10px;color:var(--muted)">Views are our signal — real click-rate (CTR) is private in YouTube Studio. Treat this as a guide, not a guarantee.</p></div>'+
+  concepts.map(function(c,i){return '<div class="idea"><b>'+esc(c.t)+'</b><br>'+esc(c.d)+'<br><button onclick="copyPrompt('+i+')" style="margin-top:10px">Copy prompt for my Muse</button><span id="copied-'+i+'" style="margin-left:10px;color:var(--good);font-weight:600"></span></div>'}).join("");
+ });
 }
 function suggestThumbs(){document.getElementById("thumb-suggestions").innerHTML=thumbConcepts();}
 function thumbScore(){
