@@ -45,6 +45,14 @@ input[type=text]{width:100%;background:var(--card2);border:1px solid var(--line)
 .thumbwrap figcaption{color:var(--muted);font-size:12px;margin-top:7px}
 .check{display:block;padding:9px 0;font-size:15px;cursor:pointer}
 .check input{width:19px;height:19px;vertical-align:-3px;margin-right:9px;accent-color:var(--accent)}
+.mockgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin-top:14px}
+.mock{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:16/9;background:#000}
+.mock img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(1.25) contrast(1.1)}
+.mock .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.72),rgba(0,0,0,.05) 65%)}
+.mock .mtext{position:absolute;left:14px;bottom:14px;right:40%;font-weight:900;font-size:clamp(20px,3.4vw,30px);line-height:1.05;text-transform:uppercase;text-shadow:2px 2px 0 #000}
+.mock .mtext em{color:var(--accent);font-style:normal}
+.mock .arrow{position:absolute;right:14px;top:12px;font-size:34px;color:var(--accent);text-shadow:2px 2px 0 #000}
+.mockcap{color:var(--muted);font-size:13px;line-height:1.55;margin-top:8px}
 .next{background:linear-gradient(135deg,rgba(245,185,66,.18),rgba(61,220,151,.10));border:1px solid rgba(245,185,66,.55)}
 .next p{font-size:17px;line-height:1.65}
 .loading{color:var(--muted);text-align:center;padding:50px}
@@ -110,7 +118,7 @@ function render(){
  '<section><h2>📊 Channel Growth Analyzer</h2><p class="hint">Only for '+esc(b.name)+'. Live public data — estimates, not guarantees.</p>'+
  '<div id="analyzer"><button onclick="runAnalyzer()">Run analyzer</button></div></section>'+
 
- '<section><h2>💡 Topic Scorer</h2><p class="hint">Words from your winning videos: '+(WINWORDS.length?WINWORDS.map(function(w){return '<span class="chip">'+esc(w)+'</span>'}).join(""):'<span class="chip">publish videos to unlock</span>')+'</p>'+
+ '<section><h2>💡 Title Suggestions & Topic Scorer</h2><p class="hint">Words from your winning videos: '+(WINWORDS.length?WINWORDS.map(function(w){return '<span class="chip">'+esc(w)+'</span>'}).join(""):'<span class="chip">publish videos to unlock</span>')+'</p>'+
  ideas+
  '<input type="text" id="idea" placeholder="Type your own video idea / title…"><div class="row"><button onclick="scoreIdea()">Score my idea</button></div><div id="idea-result"></div></section>'+
 
@@ -122,7 +130,8 @@ function render(){
  '<label class="check"><input type="checkbox" class="tcheck" onchange="thumbScore()">Strong contrast — subject stands out from background</label>'+
  '<label class="check"><input type="checkbox" class="tcheck" onchange="thumbScore()">Creates curiosity — viewer wants to know what happens</label>'+
  '<label class="check"><input type="checkbox" class="tcheck" onchange="thumbScore()">Thumbnail and title say different things (they complete each other)</label>'+
- '<div id="thumb-result" class="result">Tick the checks above to get your thumbnail score.</div></section>'+
+ '<div id="thumb-result" class="result">Tick the checks above to get your thumbnail score.</div>'+
+ '<h3 style="margin:20px 0 4px">✨ Suggest new thumbnails for me</h3><p class="hint">Get 3 ready thumbnail concepts for this channel, with copy-ready prompts for your Muse.</p><button onclick="suggestThumbs()">Suggest new thumbnails</button><div id="thumb-suggestions"></div></section>'+
 
  '<section class="next"><h2>🎯 Your One Next Action</h2><p>'+esc(nextAction())+'</p></section>';
  pickThumb();
@@ -134,7 +143,9 @@ function runAnalyzer(){
  '<p>Typical (median) video: <b>'+fmt(med)+' views</b>'+(best?' · Best video: <b>'+fmt(best.views)+' views</b> — “'+esc(best.title)+'”':'')+'</p>'+
  '<p style="margin-top:8px">Path to 100,000 total views: <b>'+fmt(nx.gap)+' views to go</b>'+(nx.videos_at_median?' — about <b>'+fmt(nx.videos_at_median)+' more videos</b> at your current typical views, or <b>'+fmt(nx.videos_if_3x_median)+' videos</b> if your typical video triples through better topics and packaging.':'')+'</p>'+
  (comps?'<p style="margin-top:12px"><b>Channels to learn from:</b></p><ul>'+comps+'</ul>':'<p style="margin-top:8px">No competitor data returned this time.</p>')+
- '<p style="margin-top:10px;color:var(--muted)">Public statistics only. Watch time and monetization figures live in YouTube Studio.</p></div>';
+ '<p style="margin-top:10px;color:var(--muted)">Public statistics only. Watch time and monetization figures live in YouTube Studio.</p></div>'+
+ '<h3 style="margin:20px 0 4px">✍️ Suggested Titles (scored)</h3>'+topicIdeas().map(function(t,i){return '<div class="idea"><b>Title '+(i+1)+' · Score '+t.score+'/100</b><br>'+esc(t.title)+'<br><span style="color:var(--muted)">'+esc(t.why)+'</span></div>'}).join("")+
+ '<h3 style="margin:20px 0 4px">🖼 Suggested New Thumbnails</h3><p class="hint">Three ready concepts using your best video image. Copy the prompt under any concept and give it to your Muse to create the final thumbnail.</p>'+thumbConcepts();
 }
 function topicIdeas(){
  var w=WINWORDS;
@@ -162,6 +173,27 @@ function scoreIdea(){
  score=Math.min(98,score);
  el.innerHTML='<div class="result"><span class="score">'+score+'/100</span><ul>'+reasons.map(function(r){return '<li>'+esc(r)+'</li>'}).join("")+'</ul><p style="margin-top:8px;color:var(--muted)">Simple guide score from your own channel data — your teacher\'s feedback is the final word.</p></div>';
 }
+function thumbConcepts(){
+ var best=(D.top_videos||[])[0];
+ var img=best?best.thumbnail:"";
+ var w=WINWORDS;
+ var concepts=[
+  {text:(w[0]||"secret").toUpperCase()+" <em>SECRET?</em>",cap:"Concept A — Curiosity: 2 big words, dark left side, bright subject right. Best for mystery/why topics.",prompt:"Create a YouTube thumbnail 1280x720. One huge main subject on the right, dark background on the left, bold text \""+(w[0]||"secret").toUpperCase()+" SECRET?\" in white and yellow, very high contrast, readable at small size, no small details."},
+  {text:"5 <em>"+(w[1]||w[0]||"facts").toUpperCase()+"</em> FACTS",cap:"Concept B — Number list: big number stops the scroll. Best for list/how-to videos.",prompt:"Create a YouTube thumbnail 1280x720. Giant yellow number 5 on the left, one clear main subject on the right, bold text \"5 "+(w[1]||w[0]||"facts").toUpperCase()+" FACTS\", bright colors, high contrast, readable at small size."},
+  {text:"IT <em>FAILED!</em>",cap:"Concept C — Problem/shock: red arrow + short emotional words. Best for what-went-wrong topics.",prompt:"Create a YouTube thumbnail 1280x720. Main subject large with a red arrow pointing at the problem area, bold text \"IT FAILED!\" in white and red, shocked expression or dramatic scene, high contrast, readable at small size."}
+ ];
+ window._prompts=concepts.map(function(c){return c.prompt});
+ return '<div class="mockgrid">'+concepts.map(function(c,i){
+  return '<div><div class="mock">'+(img?'<img src="'+esc(img)+'" alt="">':'')+'<div class="shade"></div><div class="arrow">➜</div><div class="mtext">'+c.text+'</div></div><p class="mockcap">'+esc(c.cap)+'</p><button onclick="copyPrompt('+i+')">Copy prompt for my Muse</button><span id="copied-'+i+'" style="margin-left:10px;color:var(--good);font-weight:600"></span></div>';
+ }).join("")+'</div>';
+}
+function copyPrompt(i){
+ var txt=(window._prompts||[])[i]||"";
+ function done(){var el=document.getElementById("copied-"+i);if(el)el.textContent="Copied ✓";}
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done).catch(function(){fallbackCopy(txt);done();});}
+ else{fallbackCopy(txt);done();}
+}
+function fallbackCopy(txt){var ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}document.body.removeChild(ta);}
 function pickThumb(){
  var sel=document.getElementById("thumb-select");if(!sel||!D.top_videos||!D.top_videos.length)return;
  var v=D.top_videos[Number(sel.value)||0];
@@ -174,6 +206,7 @@ function uploadThumb(ev){
  document.getElementById("thumb-big").src=url;
  document.getElementById("thumb-small").src=url;
 }
+function suggestThumbs(){document.getElementById("thumb-suggestions").innerHTML=thumbConcepts();}
 function thumbScore(){
  var boxes=document.querySelectorAll(".tcheck"),done=0;
  boxes.forEach(function(b){if(b.checked)done++});
