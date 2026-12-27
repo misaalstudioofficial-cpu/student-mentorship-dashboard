@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Channel Page — Student Mentorship Dashboard</title>
+<style>
+:root{--bg:#0b1220;--card:#131d33;--card2:#182642;--text:#eef2fb;--muted:#9fb0cc;--accent:#f5b942;--accent2:#4cc2ff;--good:#3ddc97;--line:#26365c}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:linear-gradient(180deg,#0b1220,#0e1830);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;min-height:100vh}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 18px 60px}
+a{color:var(--accent2);text-decoration:none}
+.back{display:inline-block;margin-bottom:18px;font-weight:600}
+h1{font-size:clamp(26px,5vw,40px);margin:6px 0 4px}
+.handle{color:var(--accent2);margin-bottom:16px}
+section{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px;margin:20px 0}
+section h2{font-size:22px;margin-bottom:6px}
+.hint{color:var(--muted);font-size:14px;line-height:1.55;margin-bottom:16px}
+.dstats{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.dstats div{background:var(--card2);border-radius:12px;padding:12px 18px}
+.dstats b{font-size:20px;color:var(--accent)}
+.dstats span{display:block;font-size:12px;color:var(--muted)}
+.goal .bar{height:10px;background:var(--card2);border-radius:999px;overflow:hidden;max-width:520px}
+.goal .fill{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent))}
+.goal span{font-size:13px;color:var(--muted)}
+.videos{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.video{background:var(--card2);border-radius:14px;overflow:hidden}
+.video img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#000}
+.video .vbody{padding:12px}
+.video h3{font-size:14px;line-height:1.4;min-height:40px}
+.video p{color:var(--muted);font-size:12.5px;margin-top:8px;line-height:1.6}
+button{background:var(--accent);border:0;color:#14100a;font-weight:700;padding:11px 22px;border-radius:999px;cursor:pointer;font-size:14px}
+button:disabled{opacity:.55}
+input[type=text]{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:13px 16px;font-size:15px;margin:8px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.score{font-size:34px;font-weight:800;color:var(--accent)}
+.result{background:var(--card2);border-radius:14px;padding:16px;margin-top:14px;line-height:1.65;font-size:14.5px}
+.result li{margin-left:20px}
+.chip{display:inline-block;background:rgba(76,194,255,.12);border:1px solid rgba(76,194,255,.4);color:#bfe6ff;padding:4px 12px;border-radius:999px;font-size:13px;margin:3px}
+.idea{background:var(--card2);border-radius:12px;padding:13px 16px;margin:9px 0;line-height:1.55;font-size:14.5px}
+.idea b{color:var(--accent)}
+.thumbwrap{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-end;margin:14px 0}
+.thumbwrap figure{text-align:center}
+.thumbwrap img{border-radius:10px;background:#000;display:block}
+.thumbwrap figcaption{color:var(--muted);font-size:12px;margin-top:7px}
+.check{display:block;padding:9px 0;font-size:15px;cursor:pointer}
+.check input{width:19px;height:19px;vertical-align:-3px;margin-right:9px;accent-color:var(--accent)}
+.next{background:linear-gradient(135deg,rgba(245,185,66,.18),rgba(61,220,151,.10));border:1px solid rgba(245,185,66,.55)}
+.next p{font-size:17px;line-height:1.65}
+.loading{color:var(--muted);text-align:center;padding:50px}
+.err{color:#ff9c9c;line-height:1.6}
+footer{text-align:center;color:var(--muted);font-size:13px;margin-top:36px;line-height:1.7}
+select{background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:12px;font-size:14px;max-width:100%}
+</style>
+</head>
+<body>
+<div class="wrap">
+<a class="back" href="index.html">← All students</a>
+<div id="app"><div class="loading">Loading channel…</div></div>
+<footer>Public YouTube statistics, live · Student Mentorship Dashboard · Misaal Studio</footer>
+</div>
+<script>
+var API="https://channel-analyzer.misaalstudioofficial.workers.dev/analyze?channel=";
+var BASE={"@NooriAndTotto":{name:"Noori & Totto",subs:7,views:76},"@NoorNightsStories":{name:"Noor Nights Stories",subs:0,views:0},"@PlacesThatEmptied":{name:"Places That Emptied",subs:1,views:1232},"@TheHiddenSystemsExplain":{name:"Hidden Systems",subs:1,views:0},"@SlicedOpen3D-M":{name:"Sliced Open 3D",subs:0,views:113},"@misaalstudioespanol":{name:"Misaal Studio Español",subs:11,views:6792},"@misaalstudiourdu":{name:"Misaal Studio Urdu",subs:24,views:10950},"@misaalstudioeg":{name:"Misaal Studio EG",subs:10,views:4296}};
+var params=new URLSearchParams(location.search);
+var handle=(params.get("channel")||"").trim();
+var D=null,WINWORDS=[];
+function fmt(n){return n==null?"—":Number(n).toLocaleString("en-US")}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function goalFor(s){var g=[100,500,1000,5000,10000,50000,100000];for(var i=0;i<g.length;i++)if(s<g[i])return g[i];return 1000000}
+if(!handle||!BASE[handle]){
+ document.getElementById("app").innerHTML='<section><h2>Channel not found</h2><p class="err">Please open your channel from the <a href="index.html">student list</a>.</p></section>';
+}else{
+ fetch(API+encodeURIComponent("https://www.youtube.com/"+handle))
+  .then(function(r){return r.json()})
+  .then(function(d){if(d.error)throw new Error(d.error);D=d;render();})
+  .catch(function(e){document.getElementById("app").innerHTML='<section><h2>'+esc(BASE[handle].name)+'</h2><p class="err">Could not load live data right now. Please refresh the page in a minute.</p></section>';});
+}
+function winningWords(){
+ var stop=["with","that","this","your","from","explained","answer","video","part","full","urdu","hindi","story","stories"];
+ var count={};
+ (D.top_videos||[]).forEach(function(v){String(v.title).toLowerCase().replace(/[^a-z ]/g," ").split(" ").forEach(function(w){if(w.length>3&&stop.indexOf(w)<0)count[w]=(count[w]||0)+1;});});
+ return Object.keys(count).sort(function(a,b){return count[b]-count[a]}).slice(0,8);
+}
+function nextAction(){
+ if(!D.video_count)return "Publish your first video this week. One finished video beats ten perfect plans — send the link to your teacher after publishing.";
+ var med=D.median_views||0,best=(D.top_videos||[])[0];
+ if(med<100)return "Your typical video gets about "+fmt(med)+" views. Before your next upload, fix packaging first: thumbnail with 0–5 big words, one main object, and a title that creates curiosity. Use the Thumbnail Checker below.";
+ if(best&&med>0&&best.views>med*4)return "Your best video ("+fmt(best.views)+" views) is far above your typical "+fmt(med)+". Make your next video on a similar topic with a new angle — repeat what already worked.";
+ return "You have a working base (typical video: "+fmt(med)+" views). Publish your next video on schedule and make the thumbnail text bigger and simpler than last time.";
+}
+function render(){
+ WINWORDS=winningWords();
+ var b=BASE[handle],goal=goalFor(D.subs||0),pct=Math.min(100,Math.round((D.subs||0)/goal*100));
+ var vids=(D.top_videos||[]).map(function(v){
+  var id=(v.thumbnail||"").match(/\/vi\/([^/]+)\//);
+  var link=id?"https://www.youtube.com/watch?v="+id[1]:"https://www.youtube.com/"+handle;
+  return '<div class="video"><img src="'+esc(v.thumbnail)+'" alt=""><div class="vbody"><h3>'+esc(v.title)+'</h3><p>'+fmt(v.views)+' views · '+fmt(v.likes)+' likes<br>Published '+esc(v.published||"")+'</p><p><a href="'+link+'" target="_blank" rel="noopener">Watch on YouTube →</a></p></div></div>';
+ }).join("");
+ var ideas=topicIdeas().map(function(t,i){return '<div class="idea"><b>Idea '+(i+1)+' · Score '+t.score+'/100</b><br>'+esc(t.title)+'<br><span style="color:var(--muted)">'+esc(t.why)+'</span></div>'}).join("");
+ var thumbOptions=(D.top_videos||[]).map(function(v,i){return '<option value="'+i+'">'+esc(v.title.slice(0,60))+'</option>'}).join("");
+ document.getElementById("app").innerHTML=
+ '<h1>'+esc(b.name)+'</h1><div class="handle">'+esc(handle)+' · <a href="https://www.youtube.com/'+esc(handle)+'" target="_blank" rel="noopener">Open on YouTube</a></div>'+
+ '<div class="dstats"><div><b>'+fmt(D.subs)+'</b><span>Subscribers</span></div><div><b>'+fmt(D.total_views)+'</b><span>Total views</span></div><div><b>'+fmt(D.video_count)+'</b><span>Videos</span></div><div><b>+'+fmt(Math.max(0,(D.subs||0)-b.subs))+' subs · +'+fmt(Math.max(0,(D.total_views||0)-b.views))+' views</b><span>Growth since 27 Dec 2026</span></div></div>'+
+ '<div class="goal"><div class="bar"><div class="fill" style="width:'+pct+'%"></div></div><span>🎯 '+fmt(D.subs)+' / '+fmt(goal)+' subscribers goal ('+pct+'%)</span></div>'+
+
+ '<section><h2>🎬 Top Videos & Thumbnails</h2><p class="hint">Your best-performing videos. Study what these thumbnails and titles have in common.</p>'+
+ (vids?'<div class="videos">'+vids+'</div>':'<p class="hint">No videos yet — your first video will appear here.</p>')+'</section>'+
+
+ '<section><h2>📊 Channel Growth Analyzer</h2><p class="hint">Only for '+esc(b.name)+'. Live public data — estimates, not guarantees.</p>'+
+ '<div id="analyzer"><button onclick="runAnalyzer()">Run analyzer</button></div></section>'+
+
+ '<section><h2>💡 Topic Scorer</h2><p class="hint">Words from your winning videos: '+(WINWORDS.length?WINWORDS.map(function(w){return '<span class="chip">'+esc(w)+'</span>'}).join(""):'<span class="chip">publish videos to unlock</span>')+'</p>'+
+ ideas+
+ '<input type="text" id="idea" placeholder="Type your own video idea / title…"><div class="row"><button onclick="scoreIdea()">Score my idea</button></div><div id="idea-result"></div></section>'+
+
+ '<section><h2>🖼 Thumbnail Checker</h2><p class="hint">Pick one of your thumbnails or upload a new one. Uploaded images stay in your browser only — nothing is saved or sent anywhere.</p>'+
+ '<div class="row"><select id="thumb-select" onchange="pickThumb()">'+thumbOptions+'</select><label style="font-weight:600">or upload: <input type="file" id="thumb-file" accept="image/*" onchange="uploadThumb(event)"></label></div>'+
+ '<div class="thumbwrap"><figure><img id="thumb-big" width="360" alt=""><figcaption>Big preview</figcaption></figure><figure><img id="thumb-small" width="168" alt=""><figcaption>YouTube feed size — can you still read it?</figcaption></figure></div>'+
+ '<label class="check"><input type="checkbox" class="tcheck" onchange="thumbScore()">Text is 0–5 big words and readable at small size</label>'+
+ '<label class="check"><input type="checkbox" class="tcheck" onchange="thumbScore()">One main object / face fills a big part of the image</label>'+
+ '<label class="check"><input type="checkbox" class="tcheck" onchange="thumbScore()">Strong contrast — subject stands out from background</label>'+
+ '<label class="check"><input type="checkbox" class="tcheck" onchange="thumbScore()">Creates curiosity — viewer wants to know what happens</label>'+
+ '<label class="check"><input type="checkbox" class="tcheck" onchange="thumbScore()">Thumbnail and title say different things (they complete each other)</label>'+
+ '<div id="thumb-result" class="result">Tick the checks above to get your thumbnail score.</div></section>'+
+
+ '<section class="next"><h2>🎯 Your One Next Action</h2><p>'+esc(nextAction())+'</p></section>';
+ pickThumb();
+}
+function runAnalyzer(){
+ var med=D.median_views||0,best=(D.top_videos||[])[0],nx=D.next_100k||{};
+ var comps=(D.competitors||[]).map(function(c){return '<li><b>'+esc(c.channel)+'</b> — '+fmt(c.subs)+' subs, about '+fmt(c.avg_views_per_video)+' views per video. Study their titles and thumbnails, then make your own version.</li>'}).join("");
+ document.getElementById("analyzer").innerHTML='<div class="result">'+
+ '<p>Typical (median) video: <b>'+fmt(med)+' views</b>'+(best?' · Best video: <b>'+fmt(best.views)+' views</b> — “'+esc(best.title)+'”':'')+'</p>'+
+ '<p style="margin-top:8px">Path to 100,000 total views: <b>'+fmt(nx.gap)+' views to go</b>'+(nx.videos_at_median?' — about <b>'+fmt(nx.videos_at_median)+' more videos</b> at your current typical views, or <b>'+fmt(nx.videos_if_3x_median)+' videos</b> if your typical video triples through better topics and packaging.':'')+'</p>'+
+ (comps?'<p style="margin-top:12px"><b>Channels to learn from:</b></p><ul>'+comps+'</ul>':'<p style="margin-top:8px">No competitor data returned this time.</p>')+
+ '<p style="margin-top:10px;color:var(--muted)">Public statistics only. Watch time and monetization figures live in YouTube Studio.</p></div>';
+}
+function topicIdeas(){
+ var w=WINWORDS;
+ if(!w.length)return [{title:"Your first video: introduce your channel topic in one clear promise",score:70,why:"No videos yet — start simple, publish, then we score real data."}];
+ var a=w[0],b=w[1]||w[0],c=w[2]||w[0];
+ return [
+  {title:"Why "+cap(a)+" surprises everyone — the part nobody explains",score:86,why:"Uses your winning word “"+a+"” with a curiosity gap."},
+  {title:"5 things about "+a+" and "+b+" you never noticed",score:81,why:"Number + two proven topics from your top videos."},
+  {title:"What happens when "+c+" goes wrong?",score:78,why:"Question title built on your proven topic “"+c+"”."}
+ ];
+}
+function cap(s){return s.charAt(0).toUpperCase()+s.slice(1)}
+function scoreIdea(){
+ var v=document.getElementById("idea").value.trim(),el=document.getElementById("idea-result");
+ if(v.length<8){el.innerHTML='<div class="result">Write a fuller idea first — at least a short title.</div>';return;}
+ var low=v.toLowerCase(),score=40,reasons=[];
+ var hits=WINWORDS.filter(function(w){return low.indexOf(w)>-1});
+ if(hits.length){score+=Math.min(30,hits.length*15);reasons.push("Uses your winning word(s): "+hits.join(", ")+" (+points)");}
+ else reasons.push("No winning word from your top videos — consider adding one: "+WINWORDS.slice(0,4).join(", "));
+ if(/\d/.test(v)){score+=10;reasons.push("Has a number — numbers make titles concrete (+10)");}
+ if(/\?|why|how|secret|never|wrong|hidden|surprise/.test(low)){score+=12;reasons.push("Creates curiosity (+12)");}
+ var words=v.split(/\s+/).length;
+ if(words>=5&&words<=12){score+=8;reasons.push("Good title length: "+words+" words (+8)");}
+ else reasons.push("Title is "+words+" words — aim for 5–12 words");
+ score=Math.min(98,score);
+ el.innerHTML='<div class="result"><span class="score">'+score+'/100</span><ul>'+reasons.map(function(r){return '<li>'+esc(r)+'</li>'}).join("")+'</ul><p style="margin-top:8px;color:var(--muted)">Simple guide score from your own channel data — your teacher\'s feedback is the final word.</p></div>';
+}
+function pickThumb(){
+ var sel=document.getElementById("thumb-select");if(!sel||!D.top_videos||!D.top_videos.length)return;
+ var v=D.top_videos[Number(sel.value)||0];
+ document.getElementById("thumb-big").src=v.thumbnail;
+ document.getElementById("thumb-small").src=v.thumbnail;
+}
+function uploadThumb(ev){
+ var f=ev.target.files&&ev.target.files[0];if(!f)return;
+ var url=URL.createObjectURL(f);
+ document.getElementById("thumb-big").src=url;
+ document.getElementById("thumb-small").src=url;
+}
+function thumbScore(){
+ var boxes=document.querySelectorAll(".tcheck"),done=0;
+ boxes.forEach(function(b){if(b.checked)done++});
+ var score=done*20,msg=score>=80?"Strong thumbnail. Publish with confidence.":score>=60?"Good — fix the unticked points and it becomes strong.":score>=40?"Needs work before publishing. Fix the unticked points first.":"Do not publish yet. Rework the thumbnail using the checklist.";
+ document.getElementById("thumb-result").innerHTML='<span class="score">'+score+'/100</span><p>'+msg+'</p>';
+}
+</script>
+</body>
+</html>

@@ -164,7 +164,7 @@ function render(){
   else if(days!==null&&days>=7)badges+='<span class="badge2 attn">'+t.attention+'</span>';
   else badges+='<span class="badge2 activeb">'+t.active+'</span>';
   var lastLine=!d.video_count?t.noVideo:(t.lastTop+": <b>"+esc(ld)+"</b> ("+t.daysAgo(days)+")");
-  return '<div class="card" onclick="show('+i+')"><h2>'+esc(s.name)+'</h2><div class="handle">'+esc(s.handle)+'</div>'+badges+
+  return '<div class="card" onclick="location.href=\'channel.html?channel='+encodeURIComponent(s.handle)+'\'"><h2>'+esc(s.name)+'</h2><div class="handle">'+esc(s.handle)+'</div>'+badges+
   '<div class="stats"><div><b>'+fmt(d.subs)+'</b><span>'+t.subs+'</span></div><div><b>'+fmt(d.total_views)+'</b><span>'+t.views+'</span></div><div><b>'+fmt(d.video_count)+'</b><span>'+t.videos+'</span></div></div>'+
   '<div class="meta">'+lastLine+'<br>'+t.growth+' '+BASE_DATE+': <span class="growth">+'+fmt(Math.max(0,g.subs))+' '+t.subs.toLowerCase()+' · +'+fmt(Math.max(0,g.views))+' '+t.views.toLowerCase()+'</span></div>'+
   '<div class="goal"><div class="bar"><div class="fill" style="width:'+pct+'%"></div></div><span>🎯 '+t.goal(fmt(d.subs),fmt(goal))+' ('+pct+'%)</span></div>'+
