@@ -125,7 +125,7 @@ function render(){
  '<section><h2>🖼 Thumbnail Checker</h2><p class="hint">Pick one of your thumbnails or upload a new one. Uploaded images stay in your browser only — nothing is saved or sent anywhere.</p>'+
  '<div class="row"><select id="thumb-select" onchange="pickThumb()">'+thumbOptions+'</select><label style="font-weight:600">or upload: <input type="file" id="thumb-file" accept="image/*" onchange="uploadThumb(event)"></label></div>'+
  '<div class="thumbwrap"><figure><img id="thumb-big" width="360" alt=""><figcaption>Big preview</figcaption></figure><figure><img id="thumb-small" width="168" alt=""><figcaption>YouTube feed size — can you still read it?</figcaption></figure></div>'+
- '<div class="row" style="margin:6px 0 14px"><button onclick="autoThumb()">🤖 Auto-check this thumbnail</button><button onclick="learnThumbs()">🧠 Learn from my top thumbnails</button><button onclick="suggestThumbs()">✨ Suggest new thumbnails</button></div><div id="auto-thumb"></div>'+
+ '<div class="row" style="margin:6px 0 14px"><button onclick="autoThumb()">🤖 Auto-check this thumbnail</button><button onclick="learnThumbs()">🧠 Learn from my top thumbnails</button></div><div id="auto-thumb"></div>'+
  '<label class="check"><input type="checkbox" class="tcheck" onchange="thumbScore()">Text is 0–5 big words and readable at small size</label>'+
  '<label class="check"><input type="checkbox" class="tcheck" onchange="thumbScore()">One main object / face fills a big part of the image</label>'+
  '<label class="check"><input type="checkbox" class="tcheck" onchange="thumbScore()">Strong contrast — subject stands out from background</label>'+
@@ -198,7 +198,8 @@ function runAnalyzer(){
  (comps?'<p style="margin-top:12px"><b>Channels to learn from:</b></p><ul>'+comps+'</ul>':'<p style="margin-top:8px">No competitor data returned this time.</p>')+
  '<p style="margin-top:10px;color:var(--muted)">Public statistics only. Watch time and monetization figures live in YouTube Studio.</p></div>'+
  '<h3 style="margin:20px 0 4px">✍️ Suggested Titles (scored)</h3>'+topicIdeas().map(function(t,i){return '<div class="idea"><b>Title '+(i+1)+' · Score '+t.score+'/100</b><br>'+esc(t.title)+'<br><span style="color:var(--muted)">'+esc(t.why)+'</span></div>'}).join("")+
- '<h3 style="margin:20px 0 4px">🖼 Suggested New Thumbnails</h3><p class="hint">Three ready concepts using your best video image. Copy the prompt under any concept and give it to your Muse to create the final thumbnail.</p>'+thumbConcepts();
+ '<h3 style="margin:20px 0 4px">🧠 Thumbnail Suggestions Learned From Your Top Videos</h3><div id="analyzer-thumbs"></div>';
+ learnThumbs("analyzer-thumbs");
 }
 function topicIdeas(){
  var w=WINWORDS,best=(D.top_videos||[])[0];
@@ -225,20 +226,6 @@ function scoreIdea(){
  else reasons.push("Title is "+words+" words — aim for 5–12 words");
  score=Math.min(98,score);
  el.innerHTML='<div class="result"><span class="score">'+score+'/100</span><ul>'+reasons.map(function(r){return '<li>'+esc(r)+'</li>'}).join("")+'</ul><p style="margin-top:8px;color:var(--muted)">Simple guide score from your own channel data — your teacher\'s feedback is the final word.</p></div>';
-}
-function thumbConcepts(){
- var best=(D.top_videos||[])[0];
- var img=best?best.thumbnail:"";
- var w=WINWORDS;
- var concepts=[
-  {text:(w[0]||"secret").toUpperCase()+" <em>SECRET?</em>",cap:"Concept A — Curiosity: 2 big words, dark left side, bright subject right. Best for mystery/why topics.",prompt:"Create a YouTube thumbnail 1280x720. One huge main subject on the right, dark background on the left, bold text \""+(w[0]||"secret").toUpperCase()+" SECRET?\" in white and yellow, very high contrast, readable at small size, no small details."},
-  {text:"5 <em>"+(w[1]||w[0]||"facts").toUpperCase()+"</em> FACTS",cap:"Concept B — Number list: big number stops the scroll. Best for list/how-to videos.",prompt:"Create a YouTube thumbnail 1280x720. Giant yellow number 5 on the left, one clear main subject on the right, bold text \"5 "+(w[1]||w[0]||"facts").toUpperCase()+" FACTS\", bright colors, high contrast, readable at small size."},
-  {text:"IT <em>FAILED!</em>",cap:"Concept C — Problem/shock: red arrow + short emotional words. Best for what-went-wrong topics.",prompt:"Create a YouTube thumbnail 1280x720. Main subject large with a red arrow pointing at the problem area, bold text \"IT FAILED!\" in white and red, shocked expression or dramatic scene, high contrast, readable at small size."}
- ];
- window._prompts=concepts.map(function(c){return c.prompt});
- return '<div class="mockgrid">'+concepts.map(function(c,i){
-  return '<div><div class="mock">'+(img?'<img src="'+esc(img)+'" alt="">':'')+'<div class="shade"></div><div class="arrow"'+(i===2?' style="color:#ff4757"':'')+'>➜</div><div class="mtext">'+c.text+'</div></div><p class="mockcap">'+esc(c.cap)+'</p><button onclick="copyPrompt('+i+')">Copy prompt for my Muse</button><span id="copied-'+i+'" style="margin-left:10px;color:var(--good);font-weight:600"></span></div>';
- }).join("")+'</div>';
 }
 function copyPrompt(i){
  var txt=(window._prompts||[])[i]||"";
@@ -303,8 +290,8 @@ function measureThumb(src){
  });
 }
 function avg(list,key){return list.length?Math.round(list.reduce(function(a,x){return a+x[key]},0)/list.length):0}
-function learnThumbs(){
- var el=document.getElementById("thumb-suggestions");
+function learnThumbs(targetId){
+ var el=document.getElementById(targetId||"thumb-suggestions");
  var vids=D.top_videos||[];
  if(!vids.length){el.innerHTML='<div class="result">No videos yet — publish first, then this tool learns from your top thumbnails. Niche style for you: '+esc(NICHE[handle]||"one big subject, strong contrast, few words")+'</div>';return;}
  el.innerHTML='<div class="result">🧠 Studying your top '+vids.length+' thumbnails… measuring brightness, contrast, colours.</div>';
@@ -334,7 +321,7 @@ function learnThumbs(){
   concepts.map(function(c,i){return '<div class="idea"><b>'+esc(c.t)+'</b><br>'+esc(c.d)+'<br><button onclick="copyPrompt('+i+')" style="margin-top:10px">Copy prompt for my Muse</button><span id="copied-'+i+'" style="margin-left:10px;color:var(--good);font-weight:600"></span></div>'}).join("");
  });
 }
-function suggestThumbs(){document.getElementById("thumb-suggestions").innerHTML=thumbConcepts();}
+function suggestThumbs(){learnThumbs();}
 function thumbScore(){
  var boxes=document.querySelectorAll(".tcheck"),done=0;
  boxes.forEach(function(b){if(b.checked)done++});
