@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Mentorship Dashboard — Misaal Studio</title>
+<meta name="description" content="Teacher dashboard: live performance of student YouTube channels built with Muse.">
+<style>
+:root{--bg:#0b1220;--card:#131d33;--card2:#182642;--text:#eef2fb;--muted:#9fb0cc;--accent:#f5b942;--accent2:#4cc2ff;--good:#3ddc97;--line:#26365c}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:linear-gradient(180deg,#0b1220,#0e1830);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;min-height:100vh}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 18px 60px}
+header{text-align:center;padding:26px 0 8px}
+.badge{display:inline-block;background:rgba(245,185,66,.14);color:var(--accent);border:1px solid rgba(245,185,66,.45);padding:5px 14px;border-radius:999px;font-size:13px;font-weight:600;letter-spacing:.4px}
+h1{font-size:clamp(28px,5vw,44px);margin:14px 0 8px}
+.sub{color:var(--muted);max-width:640px;margin:0 auto;font-size:16px;line-height:1.55}
+.totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:30px 0}
+.total{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;text-align:center}
+.total b{display:block;font-size:30px;color:var(--accent)}
+.total span{color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;cursor:pointer;transition:.15s}
+.card:hover{transform:translateY(-3px);border-color:var(--accent2)}
+.card h2{font-size:19px;margin-bottom:4px}
+.handle{color:var(--accent2);font-size:13px;margin-bottom:14px;word-break:break-all}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center}
+.stats div{background:var(--card2);border-radius:10px;padding:10px 4px}
+.stats b{display:block;font-size:18px}
+.stats span{font-size:11px;color:var(--muted)}
+.open{margin-top:14px;color:var(--accent);font-weight:600;font-size:14px}
+.loading{color:var(--muted);text-align:center;padding:40px}
+.detail{display:none;margin-top:34px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px}
+.detail.show{display:block}
+.detail h2{font-size:26px}
+.dstats{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+.dstats div{background:var(--card2);border-radius:12px;padding:12px 18px}
+.dstats b{font-size:20px;color:var(--accent)}
+.dstats span{display:block;font-size:12px;color:var(--muted)}
+.videos{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;margin-top:10px}
+.video{background:var(--card2);border-radius:14px;overflow:hidden}
+.video img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#000}
+.video .vbody{padding:12px}
+.video h3{font-size:14px;line-height:1.4;min-height:40px}
+.video p{color:var(--muted);font-size:12.5px;margin-top:8px}
+.video a{color:var(--accent2);text-decoration:none;font-weight:600;font-size:13px}
+.note{margin-top:22px;background:rgba(76,194,255,.08);border:1px solid rgba(76,194,255,.35);border-radius:14px;padding:16px;line-height:1.6;color:#cfe7ff;font-size:14.5px}
+footer{text-align:center;color:var(--muted);margin-top:44px;font-size:13px;line-height:1.7}
+button{background:var(--accent);border:0;color:#14100a;font-weight:700;padding:11px 22px;border-radius:999px;cursor:pointer;font-size:14px}
+.center{text-align:center;margin:8px 0 22px}
+.err{color:#ff9c9c}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <span class="badge">TEACHER DASHBOARD · LIVE YOUTUBE DATA</span>
+  <h1>Student Mentorship Dashboard</h1>
+  <p class="sub">Our students are building their own YouTube channels with Muse. Here the teacher monitors every channel's performance, content and thumbnails — live, in one place.</p>
+</header>
+
+<section class="totals">
+  <div class="total"><b id="t-channels">8</b><span>Student channels</span></div>
+  <div class="total"><b id="t-subs">…</b><span>Total subscribers</span></div>
+  <div class="total"><b id="t-views">…</b><span>Total views</span></div>
+  <div class="total"><b id="t-videos">…</b><span>Videos published</span></div>
+</section>
+
+<div class="center"><button id="refresh">↻ Refresh live data</button></div>
+<div id="grid" class="grid"><div class="loading">Loading live channel data…</div></div>
+
+<section id="detail" class="detail"></section>
+
+<div class="note"><strong>Students:</strong> tap your channel card to see your stats and top videos. Your teacher reviews your thumbnails, titles and content from this dashboard and gives feedback and tasks. Keep publishing — consistency wins. 🚀</div>
+
+<footer>Public YouTube statistics, refreshed live · Built with Muse · Misaal Studio<br><span id="updated"></span></footer>
+</div>
+
+<script>
+var API="https://channel-analyzer.misaalstudioofficial.workers.dev/analyze?channel=";
+var STUDENTS=[
+ {name:"Noori & Totto",handle:"@NooriAndTotto"},
+ {name:"Noor Nights Stories",handle:"@NoorNightsStories"},
+ {name:"Places That Emptied",handle:"@PlacesThatEmptied"},
+ {name:"Hidden Systems",handle:"@TheHiddenSystemsExplain"},
+ {name:"Sliced Open 3D",handle:"@SlicedOpen3D-M"},
+ {name:"Misaal Studio Español",handle:"@misaalstudioespanol"},
+ {name:"Misaal Studio Urdu",handle:"@misaalstudiourdu"},
+ {name:"Misaal Studio EG",handle:"@misaalstudioeg"}
+];
+var DATA={};
+function fmt(n){return (n==null?"—":Number(n).toLocaleString("en-US"))}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function load(){
+ document.getElementById("grid").innerHTML='<div class="loading">Loading live channel data…</div>';
+ var done=0,ts=0,tv=0,td=0;
+ STUDENTS.forEach(function(s,i){
+  fetch(API+encodeURIComponent("https://www.youtube.com/"+s.handle))
+   .then(function(r){return r.json()})
+   .then(function(d){DATA[i]=d;ts+=d.subs||0;tv+=d.total_views||0;td+=d.video_count||0;})
+   .catch(function(){DATA[i]={error:true}})
+   .finally(function(){done++;if(done===STUDENTS.length){render();document.getElementById("t-subs").textContent=fmt(ts);document.getElementById("t-views").textContent=fmt(tv);document.getElementById("t-videos").textContent=fmt(td);document.getElementById("updated").textContent="Last updated: "+new Date().toLocaleString();}});
+ });
+}
+function render(){
+ var order=STUDENTS.map(function(s,i){return i}).sort(function(a,b){return ((DATA[b]||{}).total_views||0)-((DATA[a]||{}).total_views||0)});
+ document.getElementById("grid").innerHTML=order.map(function(i){
+  var s=STUDENTS[i],d=DATA[i]||{};
+  if(d.error)return '<div class="card"><h2>'+esc(s.name)+'</h2><div class="handle">'+esc(s.handle)+'</div><p class="err">Could not load right now — press Refresh.</p></div>';
+  return '<div class="card" onclick="show('+i+')"><h2>'+esc(s.name)+'</h2><div class="handle">'+esc(s.handle)+'</div>'+
+  '<div class="stats"><div><b>'+fmt(d.subs)+'</b><span>Subscribers</span></div><div><b>'+fmt(d.total_views)+'</b><span>Views</span></div><div><b>'+fmt(d.video_count)+'</b><span>Videos</span></div></div>'+
+  '<div class="open">See videos & thumbnails →</div></div>';
+ }).join("");
+}
+function show(i){
+ var s=STUDENTS[i],d=DATA[i]||{},el=document.getElementById("detail");
+ var vids=(d.top_videos||[]).map(function(v){
+   var id=(v.thumbnail||"").match(/\/vi\/([^/]+)\//);
+   var link=id?"https://www.youtube.com/watch?v="+id[1]:"https://www.youtube.com/"+s.handle;
+   return '<div class="video"><img src="'+esc(v.thumbnail)+'" alt=""><div class="vbody"><h3>'+esc(v.title)+'</h3><p>'+fmt(v.views)+' views · '+fmt(v.likes)+' likes<br>Published '+esc(v.published||"")+'</p><p><a href="'+link+'" target="_blank" rel="noopener">Watch on YouTube →</a></p></div></div>';
+ }).join("");
+ el.innerHTML='<h2>'+esc(s.name)+'</h2><div class="handle">'+esc(s.handle)+' · <a style="color:var(--accent2)" href="https://www.youtube.com/'+esc(s.handle)+'" target="_blank" rel="noopener">Open channel</a></div>'+
+ '<div class="dstats"><div><b>'+fmt(d.subs)+'</b><span>Subscribers</span></div><div><b>'+fmt(d.total_views)+'</b><span>Total views</span></div><div><b>'+fmt(d.video_count)+'</b><span>Videos</span></div><div><b>'+fmt(d.median_views)+'</b><span>Median views / video</span></div></div>'+
+ '<h3 style="margin:8px 0">Top videos & thumbnails</h3>'+
+ (vids?'<div class="videos">'+vids+'</div>':'<p style="color:var(--muted)">No videos yet — first video coming soon.</p>');
+ el.className="detail show";
+ el.scrollIntoView({behavior:"smooth"});
+}
+document.getElementById("refresh").onclick=load;
+load();
+</script>
+</body>
+</html>
