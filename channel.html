@@ -132,6 +132,11 @@ function render(){
  '<label class="check"><input type="checkbox" class="tcheck" onchange="thumbScore()">Creates curiosity — viewer wants to know what happens</label>'+
  '<label class="check"><input type="checkbox" class="tcheck" onchange="thumbScore()">Thumbnail and title say different things (they complete each other)</label>'+
  '<div id="thumb-result" class="result">Tick the checks above to get your thumbnail score.</div>'+
+ '<h3 style="margin:24px 0 4px">🎨 Thumbnail Maker — download a ready thumbnail</h3><p class="hint">Uses your selected thumbnail above as background, applies the learned fix (brighter + stronger colours), adds your big text. Download 1280×720 PNG, ready for YouTube.</p>'+
+ '<input type="text" id="maker-text" maxlength="40" placeholder="Big text, 2-4 words (e.g. SHIP STUCK!)">'+
+ '<div class="row"><select id="maker-style"><option value="winner">Style A · Copy my winner</option><option value="bright">Style B · Brighter + colourful fix</option><option value="niche">Style C · Niche style</option></select>'+
+ '<button onclick="makeThumb()">🎨 Make my thumbnail</button><button id="maker-download" onclick="downloadThumb()" style="display:none">⬇ Download PNG 1280×720</button></div>'+
+ '<div id="maker-result" style="margin-top:14px"></div>'+
  '<div id="thumb-suggestions"></div></section>'+
 
  v4Section()+
@@ -320,6 +325,45 @@ function learnThumbs(targetId){
   '<p style="margin-top:10px;color:var(--muted)">Views are our signal — real click-rate (CTR) is private in YouTube Studio. Treat this as a guide, not a guarantee.</p></div>'+
   concepts.map(function(c,i){return '<div class="idea"><b>'+esc(c.t)+'</b><br>'+esc(c.d)+'<br><button onclick="copyPrompt('+i+')" style="margin-top:10px">Copy prompt for my Muse</button><span id="copied-'+i+'" style="margin-left:10px;color:var(--good);font-weight:600"></span></div>'}).join("");
  });
+}
+function makeThumb(){
+ var text=(document.getElementById("maker-text").value||"").trim().toUpperCase();
+ var style=document.getElementById("maker-style").value;
+ var src=document.getElementById("thumb-big").src;
+ var el=document.getElementById("maker-result");
+ if(!src){el.innerHTML='<div class="result">Select or upload a thumbnail above first.</div>';return;}
+ el.innerHTML='<div class="result">Making your thumbnail…</div>';
+ var img=new Image();img.crossOrigin="anonymous";
+ img.onload=function(){
+  var c=document.createElement("canvas");c.width=1280;c.height=720;var ctx=c.getContext("2d");
+  var scale=Math.max(1280/img.width,720/img.height),w=img.width*scale,h=img.height*scale;
+  ctx.filter=style==="bright"?"brightness(1.35) saturate(1.5) contrast(1.12)":style==="niche"?"brightness(1.18) saturate(1.35) contrast(1.08)":"brightness(1.12) saturate(1.25) contrast(1.08)";
+  ctx.drawImage(img,(1280-w)/2,(720-h)/2,w,h);ctx.filter="none";
+  var grad=ctx.createLinearGradient(0,720,0,300);grad.addColorStop(0,"rgba(0,0,0,0.78)");grad.addColorStop(1,"rgba(0,0,0,0)");
+  ctx.fillStyle=grad;ctx.fillRect(0,300,1280,420);
+  if(text){
+   var words=text.split(/\s+/),lines=[],line="";
+   words.forEach(function(word){if((line+" "+word).trim().length>14&&line){lines.push(line);line=word;}else line=(line+" "+word).trim();});
+   if(line)lines.push(line);lines=lines.slice(0,3);
+   ctx.textAlign="left";ctx.textBaseline="alphabetic";
+   var size=lines.length>2?92:118;
+   ctx.font="900 "+size+"px Arial, sans-serif";
+   lines.forEach(function(ln,i){
+    var y=720-46-(lines.length-1-i)*(size+14);
+    ctx.lineWidth=14;ctx.strokeStyle="rgba(0,0,0,0.9)";ctx.strokeText(ln,48,y);
+    ctx.fillStyle=i===lines.length-1?"#f5b942":"#ffffff";ctx.fillText(ln,48,y);
+   });
+  }
+  window._makerCanvas=c;
+  el.innerHTML='<img src="'+c.toDataURL("image/png")+'" style="width:100%;max-width:640px;border-radius:14px;display:block" alt="Your new thumbnail"><p class="hint" style="margin-top:8px">Preview above. Download gives full 1280×720 PNG.</p>';
+  document.getElementById("maker-download").style.display="inline-block";
+ };
+ img.onerror=function(){el.innerHTML='<div class="result">Could not load the background image. Upload your own image above and try again.</div>';};
+ img.src=src;
+}
+function downloadThumb(){
+ if(!window._makerCanvas)return;
+ var a=document.createElement("a");a.download="thumbnail-1280x720.png";a.href=window._makerCanvas.toDataURL("image/png");a.click();
 }
 function suggestThumbs(){learnThumbs();}
 function thumbScore(){
