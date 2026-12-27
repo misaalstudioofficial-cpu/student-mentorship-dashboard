@@ -125,13 +125,14 @@ function render(){
  '<section><h2>🖼 Thumbnail Checker</h2><p class="hint">Pick one of your thumbnails or upload a new one. Uploaded images stay in your browser only — nothing is saved or sent anywhere.</p>'+
  '<div class="row"><select id="thumb-select" onchange="pickThumb()">'+thumbOptions+'</select><label style="font-weight:600">or upload: <input type="file" id="thumb-file" accept="image/*" onchange="uploadThumb(event)"></label></div>'+
  '<div class="thumbwrap"><figure><img id="thumb-big" width="360" alt=""><figcaption>Big preview</figcaption></figure><figure><img id="thumb-small" width="168" alt=""><figcaption>YouTube feed size — can you still read it?</figcaption></figure></div>'+
+ '<div class="row" style="margin:6px 0 14px"><button onclick="autoThumb()">🤖 Auto-check this thumbnail</button><button onclick="suggestThumbs()">✨ Suggest new thumbnails</button></div><div id="auto-thumb"></div>'+
  '<label class="check"><input type="checkbox" class="tcheck" onchange="thumbScore()">Text is 0–5 big words and readable at small size</label>'+
  '<label class="check"><input type="checkbox" class="tcheck" onchange="thumbScore()">One main object / face fills a big part of the image</label>'+
  '<label class="check"><input type="checkbox" class="tcheck" onchange="thumbScore()">Strong contrast — subject stands out from background</label>'+
  '<label class="check"><input type="checkbox" class="tcheck" onchange="thumbScore()">Creates curiosity — viewer wants to know what happens</label>'+
  '<label class="check"><input type="checkbox" class="tcheck" onchange="thumbScore()">Thumbnail and title say different things (they complete each other)</label>'+
  '<div id="thumb-result" class="result">Tick the checks above to get your thumbnail score.</div>'+
- '<h3 style="margin:20px 0 4px">✨ Suggest new thumbnails for me</h3><p class="hint">Get 3 ready thumbnail concepts for this channel, with copy-ready prompts for your Muse.</p><button onclick="suggestThumbs()">Suggest new thumbnails</button><div id="thumb-suggestions"></div></section>'+
+ '<div id="thumb-suggestions"></div></section>'+
 
  '<section class="next"><h2>🎯 Your One Next Action</h2><p>'+esc(nextAction())+'</p></section>';
  pickThumb();
@@ -148,13 +149,13 @@ function runAnalyzer(){
  '<h3 style="margin:20px 0 4px">🖼 Suggested New Thumbnails</h3><p class="hint">Three ready concepts using your best video image. Copy the prompt under any concept and give it to your Muse to create the final thumbnail.</p>'+thumbConcepts();
 }
 function topicIdeas(){
- var w=WINWORDS;
- if(!w.length)return [{title:"Your first video: introduce your channel topic in one clear promise",score:70,why:"No videos yet — start simple, publish, then we score real data."}];
- var a=w[0],b=w[1]||w[0],c=w[2]||w[0];
+ var w=WINWORDS,best=(D.top_videos||[])[0];
+ if(!w.length)return [{title:"Your first video: one clear promise about your channel topic",score:70,why:"No videos yet — start simple, publish, then we score real data."}];
+ var subject=cap(w[0])+(w[1]?" "+cap(w[1]):"");
  return [
-  {title:"Why "+cap(a)+" surprises everyone — the part nobody explains",score:86,why:"Uses your winning word “"+a+"” with a curiosity gap."},
-  {title:"5 things about "+a+" and "+b+" you never noticed",score:81,why:"Number + two proven topics from your top videos."},
-  {title:"What happens when "+c+" goes wrong?",score:78,why:"Question title built on your proven topic “"+c+"”."}
+  {title:"The Hidden Side of "+subject+" Nobody Shows You",score:88,why:"Built from your two strongest winning words ("+w[0]+", "+(w[1]||w[0])+") with a curiosity gap."},
+  {title:"Why "+subject+" Works in a Way You Never Expected",score:84,why:"Why-format already wins on your channel; surprise ending keeps clicks."},
+  {title:"5 "+subject+" Secrets Hidden in Plain Sight",score:81,why:"Number + proven topic + secret = strong packaging for your next video."}
  ];
 }
 function cap(s){return s.charAt(0).toUpperCase()+s.slice(1)}
@@ -205,6 +206,33 @@ function uploadThumb(ev){
  var url=URL.createObjectURL(f);
  document.getElementById("thumb-big").src=url;
  document.getElementById("thumb-small").src=url;
+}
+function autoThumb(){
+ var el=document.getElementById("auto-thumb"),src=document.getElementById("thumb-big").src;
+ el.innerHTML='<div class="result">Checking brightness, contrast and colours…</div>';
+ var img=new Image();img.crossOrigin="anonymous";
+ img.onload=function(){
+  try{
+   var c=document.createElement("canvas");c.width=160;c.height=90;
+   var ctx=c.getContext("2d");ctx.drawImage(img,0,0,160,90);
+   var d=ctx.getImageData(0,0,160,90).data,n=d.length/4,bright=0,sat=0,vals=[];
+   for(var i=0;i<d.length;i+=4){var r=d[i],g=d[i+1],b=d[i+2];var v=(r+g+b)/3;vals.push(v);bright+=v;var mx=Math.max(r,g,b),mn=Math.min(r,g,b);sat+=mx?((mx-mn)/mx):0;}
+   bright/=n;sat/=n;
+   var sd=0;vals.forEach(function(v){sd+=(v-bright)*(v-bright)});sd=Math.sqrt(sd/n);
+   var score=0,notes=[];
+   if(bright>70&&bright<190){score+=30;notes.push("✅ Brightness good ("+Math.round(bright)+"/255) — visible in the feed");}
+   else notes.push(bright<=70?"⚠️ Too dark ("+Math.round(bright)+"/255) — brighten the image":"⚠️ Too bright/washed out ("+Math.round(bright)+"/255) — add darker background");
+   if(sd>45){score+=35;notes.push("✅ Strong contrast ("+Math.round(sd)+") — subject stands out");}
+   else if(sd>30){score+=22;notes.push("🟡 Medium contrast ("+Math.round(sd)+") — make subject bigger or background darker");}
+   else notes.push("⚠️ Low contrast ("+Math.round(sd)+") — subject blends into background");
+   if(sat>0.35){score+=35;notes.push("✅ Colourful ("+Math.round(sat*100)+"%) — catches the eye");}
+   else if(sat>0.2){score+=22;notes.push("🟡 Colours a bit dull ("+Math.round(sat*100)+"%) — boost saturation");}
+   else notes.push("⚠️ Colours very dull ("+Math.round(sat*100)+"%) — use one strong accent colour");
+   el.innerHTML='<div class="result"><span class="score">'+score+'/100</span><ul>'+notes.map(function(x){return '<li>'+esc(x)+'</li>'}).join("")+'</ul><p style="margin-top:8px;color:var(--muted)">Automatic image check (brightness, contrast, colour). Text readability still needs your eyes at feed size above.</p></div>';
+  }catch(e){el.innerHTML='<div class="result">Auto-check could not read this image in the browser. Use the checklist below instead.</div>';}
+ };
+ img.onerror=function(){el.innerHTML='<div class="result">Auto-check could not load this image. Use the checklist below instead.</div>';};
+ img.src=src;
 }
 function suggestThumbs(){document.getElementById("thumb-suggestions").innerHTML=thumbConcepts();}
 function thumbScore(){
