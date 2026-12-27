@@ -151,9 +151,9 @@ function runAnalyzer(){
 function topicIdeas(){
  var w=WINWORDS,best=(D.top_videos||[])[0];
  if(!w.length)return [{title:"Your first video: one clear promise about your channel topic",score:70,why:"No videos yet — start simple, publish, then we score real data."}];
- var subject=cap(w[0])+(w[1]?" "+cap(w[1]):"");
+ var subject=cap(w[0]);
  return [
-  {title:"The Hidden Side of "+subject+" Nobody Shows You",score:88,why:"Built from your two strongest winning words ("+w[0]+", "+(w[1]||w[0])+") with a curiosity gap."},
+  {title:"The Hidden Side of "+subject+" Nobody Shows You",score:88,why:"Built from your strongest winning word ("+w[0]+") with a curiosity gap."},
   {title:"Why "+subject+" Works in a Way You Never Expected",score:84,why:"Why-format already wins on your channel; surprise ending keeps clicks."},
   {title:"5 "+subject+" Secrets Hidden in Plain Sight",score:81,why:"Number + proven topic + secret = strong packaging for your next video."}
  ];
@@ -185,7 +185,7 @@ function thumbConcepts(){
  ];
  window._prompts=concepts.map(function(c){return c.prompt});
  return '<div class="mockgrid">'+concepts.map(function(c,i){
-  return '<div><div class="mock">'+(img?'<img src="'+esc(img)+'" alt="">':'')+'<div class="shade"></div><div class="arrow">➜</div><div class="mtext">'+c.text+'</div></div><p class="mockcap">'+esc(c.cap)+'</p><button onclick="copyPrompt('+i+')">Copy prompt for my Muse</button><span id="copied-'+i+'" style="margin-left:10px;color:var(--good);font-weight:600"></span></div>';
+  return '<div><div class="mock">'+(img?'<img src="'+esc(img)+'" alt="">':'')+'<div class="shade"></div><div class="arrow"'+(i===2?' style="color:#ff4757"':'')+'>➜</div><div class="mtext">'+c.text+'</div></div><p class="mockcap">'+esc(c.cap)+'</p><button onclick="copyPrompt('+i+')">Copy prompt for my Muse</button><span id="copied-'+i+'" style="margin-left:10px;color:var(--good);font-weight:600"></span></div>';
  }).join("")+'</div>';
 }
 function copyPrompt(i){
